@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Carregando...</title>
+    
+    <link id="dynamic-favicon" rel="icon" href="">
+    <link rel="manifest" id="pwa-manifest" href="manifest.json">
+    <meta name="theme-color" content="#16a34a">
+    <link rel="apple-touch-icon" id="pwa-apple-icon" href="https://via.placeholder.com/192x192.png?text=Logo">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        body { -webkit-tap-highlight-color: transparent; }
+        .radio-btn:checked + label { background-color: #16a34a; color: white; border-color: #16a34a; }
+        .tab-auth-active { border-bottom: 2px solid #16a34a; color: #16a34a; font-weight: 900; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 pb-20 md:pb-0 font-sans antialiased">
+    
+    <div id="toast-container" class="fixed top-20 right-4 z-[60] flex flex-col gap-2 overflow-hidden pointer-events-none"></div>
+    
+    <header class="bg-white shadow-sm sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <img id="logo-loja" src="" alt="Logo" class="w-10 h-10 object-cover rounded-xl hidden shadow-sm">
+                <h1 id="nome-loja" class="text-xl font-black text-gray-800 tracking-tight">Hortifruti</h1>
+            </div>
+            <div class="flex items-center gap-2 md:gap-3">
+                <a href="painel.html" id="btn-admin" class="hidden text-sm bg-gray-900 text-white px-4 py-2.5 rounded-xl font-bold hover:bg-black transition shadow-sm">Gestão</a>
+                
+                <!-- NOVO BOTÃO DE PERFIL -->
+                <button onclick="abrirModalAuth()" id="btn-perfil" class="bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold hover:bg-gray-50 transition flex items-center gap-2 shadow-sm text-sm">
+                    <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                    <span id="txt-perfil" class="hidden md:inline">Entrar</span>
+                </button>
+
+                <button onclick="mudarAbaCliente('carrinho')" class="hidden md:flex relative bg-green-50 text-green-700 px-5 py-2.5 rounded-xl font-bold hover:bg-green-100 transition items-center gap-2 border border-green-100 shadow-sm">
+                    Carrinho
+                    <span id="contador-carrinho-desktop" class="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-black w-6 h-6 flex items-center justify-center rounded-full shadow-md">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main id="aba-inicio" class="max-w-6xl mx-auto px-4 py-4 block">
+        <div id="container-metrica-global" class="bg-white p-3 rounded-xl shadow-sm border border-gray-100 mb-4 flex justify-between items-center hidden">
+            <span class="text-sm font-bold text-gray-600">Preferência de Compra:</span>
+            <div class="bg-gray-100 p-1 rounded-lg flex gap-1">
+                <button onclick="mudarMetricaGlobal('kg')" id="btn-global-kg" class="px-4 py-1.5 rounded text-sm font-bold bg-white shadow-sm text-green-700 transition">Por Peso (Kg)</button>
+                <button onclick="mudarMetricaGlobal('un')" id="btn-global-un" class="px-4 py-1.5 rounded text-sm font-bold text-gray-500 hover:text-gray-800 transition">Por Unidade</button>
+            </div>
+        </div>
+
+        <div class="mb-6 sticky top-[68px] z-30 bg-gray-50 py-2">
+            <div id="container-categorias" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                <button onclick="filtrarCategoria(null)" id="cat-all" class="cat-btn shrink-0 bg-green-600 text-white px-5 py-1.5 rounded-full font-bold text-sm shadow-sm transition">Todos</button>
+            </div>
+        </div>
+        <div id="grid-produtos" class="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 md:gap-4">
+            <p class="col-span-full text-center text-gray-400 py-10 w-full animate-pulse font-medium">A preparar a montra...</p>
+        </div>
+    </main>
+
+    <main id="aba-pedidos" class="max-w-3xl mx-auto px-4 py-6 hidden min-h-screen">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-black text-gray-800">Meus Pedidos</h2>
+            <span id="status-conexao" class="text-xs font-bold text-green-500 bg-green-50 px-2 py-1 rounded flex items-center gap-1 hidden">
+                <span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span></span> Ao Vivo
+            </span>
+        </div>
+        <div id="lista-meus-pedidos" class="space-y-4">
+            <p class="text-center text-gray-500 py-10 font-medium bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">Identifique-se no perfil para ver o seu histórico na nuvem ou faça o seu primeiro pedido.</p>
+        </div>
+    </main>
+
+    <main id="aba-carrinho" class="max-w-3xl mx-auto px-4 py-6 hidden min-h-screen">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-black text-gray-800">Seu Carrinho</h2>
+            <button onclick="abrirModalLimparCarrinho()" id="btn-limpar-carrinho" class="hidden text-sm font-bold text-red-600 hover:text-white hover:bg-red-500 bg-red-50 px-4 py-2 rounded-xl transition shadow-sm border border-red-100 flex items-center gap-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                Esvaziar
+            </button>
+        </div>
+        <div id="lista-carrinho" class="space-y-3 mb-6"></div>
+        
+        <div id="area-checkout" class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 hidden">
+            <form id="form-checkout" onsubmit="finalizarCompra(event)" class="space-y-5">
+                <div id="container-tipo-pedido">
+                    <h3 class="font-bold text-gray-800 mb-3">Como deseja receber?</h3>
+                    <div class="flex gap-3">
+                        <div class="flex-1" id="box-entrega">
+                            <input type="radio" name="tipo_pedido" id="tipo-entrega" value="entrega" class="hidden radio-btn" onchange="atualizarResumoCheckout()">
+                            <label for="tipo-entrega" class="block text-center p-3 border border-gray-200 rounded-xl cursor-pointer font-bold transition text-gray-600">🛵 Entrega</label>
+                        </div>
+                        <div class="flex-1" id="box-retirada">
+                            <input type="radio" name="tipo_pedido" id="tipo-retirada" value="retirada" class="hidden radio-btn" onchange="atualizarResumoCheckout()">
+                            <label for="tipo-retirada" class="block text-center p-3 border border-gray-200 rounded-xl cursor-pointer font-bold transition text-gray-600">🏪 Retirada</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="font-bold text-gray-800 mb-3 mt-2 flex justify-between items-center">
+                        Dados de Faturamento
+                        <button type="button" onclick="abrirModalAuth()" class="text-xs font-bold text-green-600 hover:text-green-700 bg-green-50 px-2 py-1 rounded">Identificar-me</button>
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                        <input type="text" id="cliente-nome" placeholder="Nome Completo / Empresa" required class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-green-500 outline-none">
+                        <input type="text" id="cliente-cpf" placeholder="CPF ou CNPJ" required class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-green-500 outline-none">
+                    </div>
+                    <input type="tel" id="cliente-whatsapp" placeholder="WhatsApp Principal (Ex: 24999999999)" required class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-green-500 outline-none">
+                </div>
+
+                <div id="area-endereco" class="hidden">
+                    <h3 class="font-bold text-gray-800 mb-3 mt-2">Endereço de Entrega</h3>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <input type="text" id="cliente-cep" placeholder="CEP" onblur="buscarCep()" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-green-500 outline-none">
+                        <input type="text" id="cliente-numero" placeholder="Número" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-green-500 outline-none">
+                    </div>
+                    <input type="text" id="cliente-logradouro" placeholder="Rua / Avenida" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-green-500 outline-none mb-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <input type="text" id="cliente-bairro" placeholder="Bairro" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-green-500 outline-none">
+                        <input type="text" id="cliente-cidade" placeholder="Cidade" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-green-500 outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="font-bold text-gray-800 mb-3 mt-2">Pagamento (Após Pesagem)</h3>
+                    <select id="cliente-pagamento" required class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-green-500 outline-none font-medium text-gray-700">
+                        <option value="">Como pretende pagar?</option>
+                        <option value="Pix">Pix (Ao confirmar peso)</option>
+                        <option value="Cartão de Crédito">Cartão de Crédito (Na entrega)</option>
+                        <option value="Cartão de Débito">Cartão de Débito (Na entrega)</option>
+                        <option value="Dinheiro">Dinheiro (Na entrega)</option>
+                    </select>
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
+                    <div class="flex justify-between text-sm text-gray-600 mb-1"><span>Subtotal estimado</span><span id="resumo-subtotal">R$ 0.00</span></div>
+                    <div class="flex justify-between text-sm text-gray-600 mb-3 border-b border-gray-200 pb-3"><span>Taxa (<span id="resumo-tipo-taxa">...</span>)</span><span id="resumo-taxa">R$ 0.00</span></div>
+                    <div class="flex justify-between items-center"><span class="text-gray-800 font-bold">Total Estimado</span><span id="resumo-total" class="font-black text-2xl text-green-600">R$ 0.00</span></div>
+                    
+                    <div id="aviso-estimativa" class="bg-blue-50 border border-blue-100 p-2 rounded-lg mt-3 hidden">
+                        <p class="text-[11px] font-bold text-blue-800 text-center leading-tight">ℹ️ O seu carrinho contém produtos solicitados por unidade que são faturados ao peso. O valor exato será ajustado após pesagem real na loja.</p>
+                    </div>
+
+                    <p id="aviso-minimo" class="text-red-500 text-xs font-bold text-center mt-3 hidden"></p>
+                </div>
+
+                <button type="submit" id="btn-finalizar" class="w-full bg-green-600 text-white font-black text-lg py-4 rounded-xl hover:bg-green-700 transition shadow-lg shadow-green-600/30 mt-6">
+                    Enviar Encomenda
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <!-- NOVO: MODAL DE IDENTIFICAÇÃO / REGISTO DE CLIENTE -->
+    <div id="modal-auth-cliente" class="hidden fixed inset-0 z-50 bg-black bg-opacity-60 flex justify-center items-end md:items-center transition-opacity">
+        <div class="bg-white w-full max-w-md h-[90vh] md:h-auto md:max-h-[90vh] rounded-t-3xl md:rounded-2xl shadow-2xl flex flex-col animate-slide-up md:animate-none">
+            <div class="p-5 border-b border-gray-100 flex justify-between items-center">
+                <h3 class="font-black text-xl text-gray-900">Meu Perfil</h3>
+                <button onclick="document.getElementById('modal-auth-cliente').classList.add('hidden')" class="bg-gray-100 w-8 h-8 rounded-full text-gray-500 hover:bg-gray-200 hover:text-red-500 font-bold text-lg transition flex items-center justify-center">&times;</button>
+            </div>
+            
+            <div class="p-6 overflow-y-auto no-scrollbar flex-1">
+                <!-- PASSO 1: Procurar / Entrar -->
+                <div id="auth-step-1" class="block space-y-4">
+                    <div class="text-center mb-6">
+                        <div class="bg-green-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                        <h4 class="font-bold text-gray-800 text-lg">Aceder ao seu histórico</h4>
+                        <p class="text-sm text-gray-500 mt-1 font-medium">Insira o seu documento para carregar os seus dados e pedidos salvos na nuvem.</p>
+                    </div>
+                    <div>
+                        <input type="text" id="auth-doc" placeholder="Digite o seu CPF ou CNPJ" class="w-full bg-gray-50 border border-gray-200 p-4 rounded-xl focus:ring-2 focus:ring-green-500 outline-none font-black text-center text-lg tracking-widest text-gray-700">
+                    </div>
+                    <button onclick="verificarClienteBase()" id="btn-auth-verificar" class="w-full bg-green-600 text-white font-black py-4 rounded-xl shadow-lg hover:bg-green-700 transition">Continuar</button>
+                    
+                    <!-- Área quando já está logado -->
+                    <div id="area-logado" class="hidden mt-6 pt-6 border-t border-gray-100 text-center">
+                        <p class="text-sm text-gray-500 font-bold mb-3">Sessão ativa neste dispositivo</p>
+                        <button onclick="abrirEdicaoPerfil()" class="w-full bg-blue-50 text-blue-600 font-bold py-3 rounded-xl hover:bg-blue-100 transition mb-2">Editar os meus dados</button>
+                        <button onclick="sairPerfil()" class="w-full bg-red-50 text-red-600 font-bold py-3 rounded-xl hover:bg-red-100 transition">Sair (Desconectar)</button>
+                    </div>
+                </div>
+
+                <!-- PASSO 2: Registar Novo Cliente (PF ou PJ) -->
+                <div id="auth-step-2" class="hidden">
+                    <div class="bg-blue-50 border border-blue-100 p-3 rounded-xl mb-5 flex items-start gap-2">
+                        <svg class="w-5 h-5 text-blue-500 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
+                        <p class="text-xs font-bold text-blue-800 leading-tight">Parece que é a sua primeira vez por aqui. Complete o seu cadastro bésico para fazer pedidos mais rápido.</p>
+                    </div>
+
+                    <div class="flex border-b border-gray-200 mb-5">
+                        <button onclick="mudarTipoAuth('PF')" id="tab-auth-pf" class="flex-1 pb-3 text-sm font-bold tab-auth-active transition">Pessoa Física</button>
+                        <button onclick="mudarTipoAuth('PJ')" id="tab-auth-pj" class="flex-1 pb-3 text-sm font-bold text-gray-500 transition">Pessoa Jurídica</button>
+                    </div>
+
+                    <form id="form-registro" onsubmit="salvarClienteBase(event)" class="space-y-4">
+                        <input type="hidden" id="reg-tipo" value="PF">
+                        <input type="hidden" id="reg-id" value="">
+                        
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1">CPF / CNPJ</label>
+                            <input type="text" id="reg-doc" required readonly class="w-full bg-gray-100 border border-gray-200 p-3 rounded-xl outline-none font-bold text-gray-500 cursor-not-allowed">
+                        </div>
+                        
+                        <div>
+                            <label id="lbl-nome" class="block text-xs font-bold text-gray-500 mb-1">Nome Completo</label>
+                            <input type="text" id="reg-nome" required class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-green-500 outline-none font-medium">
+                        </div>
+                        
+                        <div>
+                            <label id="lbl-telefone" class="block text-xs font-bold text-gray-500 mb-1">WhatsApp Principal</label>
+                            <input type="tel" id="reg-telefone" required class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-green-500 outline-none font-medium">
+                        </div>
+
+                        <!-- Campos extras PJ -->
+                        <div id="box-pj-extras" class="hidden space-y-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                            <h4 class="text-xs font-black uppercase text-gray-400 tracking-widest">Contato do Gestor</h4>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 mb-1">Nome do Gestor / Comprador</label>
+                                <input type="text" id="reg-gestor" class="w-full bg-white border border-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-green-500 outline-none font-medium">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 mb-1">WhatsApp do Gestor</label>
+                                <input type="tel" id="reg-tel-gestor" class="w-full bg-white border border-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-green-500 outline-none font-medium">
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btn-salvar-auth" class="w-full bg-green-600 text-white font-black py-4 rounded-xl shadow-lg hover:bg-green-700 transition mt-2">Salvar Meu Perfil</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DETALHES PEDIDO (CLIENTE) -->
+    <div id="modal-detalhes-cliente" class="hidden fixed inset-0 z-50 bg-black bg-opacity-60 flex justify-center items-end md:items-center transition-opacity">
+        <div class="bg-white w-full max-w-md h-[80vh] md:h-auto md:max-h-[85vh] rounded-t-2xl md:rounded-2xl shadow-2xl flex flex-col animate-slide-up md:animate-none">
+            <div class="p-4 border-b flex justify-between items-center bg-gray-50 rounded-t-2xl">
+                <div>
+                    <h3 class="font-black text-gray-900">Detalhes do Pedido</h3>
+                    <p id="detalhes-cod-cliente" class="text-xs text-gray-500 font-bold uppercase tracking-wide"></p>
+                </div>
+                <button onclick="document.getElementById('modal-detalhes-cliente').classList.add('hidden')" class="p-2 bg-gray-200 rounded-full text-gray-600 hover:bg-gray-300 transition">&times;</button>
+            </div>
+            <div id="conteudo-detalhes-cliente" class="flex-1 overflow-y-auto p-4 space-y-3 bg-white"></div>
+            <div class="p-4 border-t bg-gray-50 rounded-b-2xl">
+                <div class="flex justify-between items-center mb-1 text-sm text-gray-500"><span id="detalhes-pag-cliente"></span></div>
+                <div class="flex justify-between items-end">
+                    <span class="font-bold text-gray-700">Total Faturado</span>
+                    <span id="detalhes-total-cliente" class="font-black text-2xl text-green-600"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAIS DE CARRINHO (LIMPAR E EDITAR) -->
+    <div id="modal-confirm-limpar" class="hidden fixed inset-0 z-50 bg-black bg-opacity-60 flex justify-center items-center p-4 transition-opacity">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 animate-slide-up md:animate-none">
+            <div class="flex items-center justify-center w-14 h-14 mx-auto bg-red-100 rounded-full mb-4">
+                <svg class="w-7 h-7 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </div>
+            <h3 class="text-xl font-black text-center text-gray-900 mb-2">Esvaziar Carrinho?</h3>
+            <p class="text-sm text-center text-gray-500 mb-6 font-medium">Tem a certeza que deseja remover todos os itens? Esta ação não pode ser desfeita.</p>
+            <div class="flex gap-3">
+                <button onclick="document.getElementById('modal-confirm-limpar').classList.add('hidden')" class="flex-1 bg-gray-100 text-gray-700 font-bold py-3 rounded-xl hover:bg-gray-200 transition">Cancelar</button>
+                <button onclick="confirmarLimparCarrinho()" class="flex-1 bg-red-600 text-white font-bold py-3 rounded-xl hover:bg-red-700 transition shadow-lg shadow-red-600/30">Sim, Esvaziar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-editar-item" class="hidden fixed inset-0 z-50 bg-black bg-opacity-60 flex justify-center items-end md:items-center p-0 md:p-4 transition-opacity">
+        <div class="bg-white w-full max-w-sm rounded-t-3xl md:rounded-2xl shadow-2xl p-6 animate-slide-up md:animate-none">
+            <div class="flex justify-between items-center mb-5 border-b border-gray-100 pb-3">
+                <h3 class="text-lg font-black text-gray-900">Ajustar Quantidade</h3>
+                <button onclick="document.getElementById('modal-editar-item').classList.add('hidden')" class="text-gray-400 hover:text-red-500 text-3xl leading-none">&times;</button>
+            </div>
+            <div class="mb-6 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                <h4 id="edit-item-nome" class="font-bold text-gray-800 text-lg mb-1">Nome Produto</h4>
+                <p id="edit-item-preco" class="text-sm text-green-600 font-black mb-4">R$ 0.00 / un</p>
+                
+                <label class="block text-xs font-bold text-gray-500 mb-2">Qual a quantidade desejada?</label>
+                <div class="flex items-center gap-2">
+                    <input type="number" id="edit-item-qtd" class="w-full bg-white border border-gray-300 text-center text-xl font-black rounded-xl p-3 outline-none focus:ring-2 focus:ring-green-500 shadow-inner">
+                    <span id="edit-item-medida" class="bg-green-100 px-4 py-3 rounded-xl font-black text-green-800 uppercase tracking-widest text-sm">kg</span>
+                </div>
+            </div>
+            <button onclick="salvarEdicaoItem()" class="w-full bg-green-600 text-white font-black py-4 rounded-xl hover:bg-green-700 transition shadow-lg shadow-green-600/30">Atualizar Item</button>
+        </div>
+    </div>
+
+    <!-- NAVEGAÇÃO MOBILE -->
+    <nav class="md:hidden fixed bottom-0 w-full bg-white border-t border-gray-200 flex justify-around pb-safe pt-2 z-40 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+        <button onclick="mudarAbaCliente('inicio')" class="flex flex-col items-center p-2 text-gray-400 hover:text-green-600 focus:text-green-600 transition">
+            <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <span class="text-[10px] font-bold">Início</span>
+        </button>
+        <button onclick="mudarAbaCliente('pedidos')" class="flex flex-col items-center p-2 text-gray-400 hover:text-green-600 focus:text-green-600 transition">
+            <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+            <span class="text-[10px] font-bold">Pedidos</span>
+        </button>
+        <button onclick="mudarAbaCliente('carrinho')" class="relative flex flex-col items-center p-2 text-gray-400 hover:text-green-600 focus:text-green-600 transition">
+            <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            <span class="text-[10px] font-bold">Carrinho</span>
+            <span id="contador-carrinho-mobile" class="absolute top-1 right-2 bg-red-500 text-white text-[10px] font-black w-4 h-4 flex items-center justify-center rounded-full shadow-sm">0</span>
+        </button>
+    </nav>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(reg => console.log('PWA Service Worker registado com sucesso.'))
+                    .catch(err => console.error('Erro ao registar Service Worker:', err));
+            });
+        }
+    </script>
+</body>
+</html>

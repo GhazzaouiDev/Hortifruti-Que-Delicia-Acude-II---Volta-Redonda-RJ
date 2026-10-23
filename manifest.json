@@ -1,0 +1,22 @@
+{
+  "name": "Hortifruti",
+  "short_name": "Hortifruti",
+  "description": "Compre produtos frescos diretamente pelo telemóvel.",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#f9fafb",
+  "theme_color": "#16a34a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192x192.png?text=Logo",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://via.placeholder.com/512x512.png?text=Logo",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Admin</title>
+    
+    <link id="dynamic-favicon" rel="icon" href="">
+    <link rel="manifest" id="pwa-manifest" href="manifest.json">
+    <meta name="theme-color" content="#111827">
+    <link rel="apple-touch-icon" id="pwa-apple-icon" href="https://via.placeholder.com/192x192.png?text=Admin">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        .tab-active { border-bottom: 2px solid #16a34a; color: #16a34a; font-weight: 900; } 
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .subtab-active { background-color: #111827; color: white; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 hidden font-sans antialiased" id="body-painel">
+    
+    <header class="bg-white shadow-sm sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <img id="logo-admin" src="" class="w-8 h-8 rounded-lg hidden object-cover border">
+                <h1 id="nome-admin" class="text-xl font-black tracking-tight text-gray-900">Gestão</h1>
+            </div>
+            <div class="flex gap-2">
+                <a href="index.html" class="text-sm bg-green-50 text-green-700 px-4 py-2 rounded-lg font-bold hover:bg-green-100 transition hidden md:block">Ver Loja</a>
+                <button onclick="sair()" class="text-sm bg-red-50 text-red-600 px-4 py-2 rounded-lg font-bold hover:bg-red-100 transition">Sair</button>
+            </div>
+        </div>
+        <div class="max-w-7xl mx-auto px-4 mt-2 flex gap-6 overflow-x-auto no-scrollbar border-t border-gray-100">
+            <button onclick="mudarAba('pedidos')" id="tab-pedidos" class="pt-3 pb-3 tab-active whitespace-nowrap text-sm border-b-2">📦 Pedidos</button>
+            <button onclick="mudarAba('produtos')" id="tab-produtos" class="pt-3 pb-3 text-gray-500 whitespace-nowrap text-sm font-medium hover:text-green-600 border-b-2 border-transparent transition">🍎 Produtos</button>
+            <button onclick="mudarAba('clientes')" id="tab-clientes" class="pt-3 pb-3 text-gray-500 whitespace-nowrap text-sm font-medium hover:text-green-600 border-b-2 border-transparent transition">👥 Base de Clientes</button>
+            <button onclick="mudarAba('pesos')" id="tab-pesos" class="pt-3 pb-3 text-gray-500 whitespace-nowrap text-sm font-medium hover:text-green-600 border-b-2 border-transparent transition">⚖️ Dicionário</button>
+            <button onclick="mudarAba('categorias')" id="tab-categorias" class="pt-3 pb-3 text-gray-500 whitespace-nowrap text-sm font-medium hover:text-green-600 border-b-2 border-transparent transition">🏷️ Categorias</button>
+            <button onclick="mudarAba('configuracoes')" id="tab-configuracoes" class="pt-3 pb-3 text-gray-500 whitespace-nowrap text-sm font-medium hover:text-green-600 border-b-2 border-transparent transition">⚙️ Configurações</button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6">
+        
+        <!-- ABA: PEDIDOS -->
+        <section id="sec-pedidos" class="block">
+            <div class="flex gap-2 mb-4 bg-white p-2 rounded-xl shadow-sm border border-gray-200 w-full md:w-fit">
+                <button onclick="mudarTipoPedido('entrega')" id="subtab-entrega" class="flex-1 md:px-6 py-2 rounded-lg font-bold text-sm transition subtab-active">🛵 Entregas</button>
+                <button onclick="mudarTipoPedido('retirada')" id="subtab-retirada" class="flex-1 md:px-6 py-2 rounded-lg font-bold text-sm text-gray-600 hover:bg-gray-100 transition">🏪 Retiradas</button>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-200 mb-6">
+                <div class="flex flex-col md:flex-row gap-3 items-center">
+                    <select id="filtro-status-pedidos" onchange="aplicarFiltrosPedidos()" class="bg-gray-50 border border-gray-200 p-2.5 rounded-xl outline-none text-sm font-bold text-gray-700 w-full md:w-auto">
+                        <option value="">Todos os Status</option>
+                        <option value="pendente">Pendente</option>
+                        <option value="aceito">Aceito</option>
+                        <option value="separacao">Em Separação</option>
+                        <option value="pronto">Pronto p/ Retirar</option>
+                        <option value="em_rota">Em Rota</option>
+                        <option value="entregue">Finalizado</option>
+                        <option value="cancelado">Cancelado</option>
+                    </select>
+                    <select id="filtro-tipo-data" onchange="alternarInputsData(); aplicarFiltrosPedidos();" class="bg-gray-50 border border-gray-200 p-2.5 rounded-xl outline-none text-sm font-bold text-gray-700 w-full md:w-auto">
+                        <option value="hoje">Hoje</option>
+                        <option value="data">Data Específica</option>
+                        <option value="periodo">Período</option>
+                        <option value="todos">Todo o Histórico</option>
+                    </select>
+                    <input type="date" id="filtro-data-inicio" onchange="aplicarFiltrosPedidos()" class="hidden bg-gray-50 border border-gray-200 p-2.5 rounded-xl outline-none text-sm font-bold text-gray-700 w-full md:w-auto">
+                    <input type="date" id="filtro-data-fim" onchange="aplicarFiltrosPedidos()" class="hidden bg-gray-50 border border-gray-200 p-2.5 rounded-xl outline-none text-sm font-bold text-gray-700 w-full md:w-auto">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="lista-pedidos"></div>
+        </section>
+
+        <!-- ABA: PRODUTOS -->
+        <section id="sec-produtos" class="hidden">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-3">
+                <div class="flex gap-2 w-full md:w-auto flex-1 max-w-2xl">
+                    <input type="text" id="busca-produto" placeholder="Buscar produto por nome..." oninput="filtrarAdminProdutos()" class="bg-white border border-gray-300 text-gray-700 py-2.5 px-4 rounded-xl outline-none flex-1 shadow-sm focus:ring-2 focus:ring-green-500 font-medium">
+                    <select id="filtro-cat-admin" onchange="filtrarAdminProdutos()" class="bg-white border border-gray-300 text-gray-700 py-2.5 px-4 rounded-xl font-bold outline-none shadow-sm hidden md:block">
+                        <option value="">Todas Categorias</option>
+                    </select>
+                    <button onclick="filtrarEsgotados()" id="btn-esgotados" class="bg-red-50 text-red-600 border border-red-100 font-bold px-4 py-2.5 rounded-xl transition">Esgotados</button>
+                </div>
+                <button onclick="abrirModalProduto()" class="w-full md:w-auto bg-gray-900 text-white px-5 py-2.5 rounded-xl font-bold hover:bg-black transition text-sm shadow-md">+ Novo Produto</button>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="bg-gray-50 border-b border-gray-100">
+                            <th class="p-4 font-bold text-gray-500 uppercase text-xs">Produto</th>
+                            <th class="p-4 font-bold text-gray-500 uppercase text-xs">Categoria</th>
+                            <th class="p-4 font-bold text-gray-500 uppercase text-xs">Preço Base</th>
+                            <th class="p-4 font-bold text-gray-500 uppercase text-xs text-center">Em Estoque</th>
+                            <th class="p-4 text-right"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-produtos" class="divide-y divide-gray-100"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- NOVO: ABA BASE DE CLIENTES (CRM) -->
+        <section id="sec-clientes" class="hidden">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-3">
+                <div class="flex gap-2 w-full md:w-auto flex-1 max-w-2xl">
+                    <input type="text" id="busca-clientes" placeholder="Buscar por Nome, CPF ou CNPJ..." oninput="filtrarAdminClientes()" class="bg-white border border-gray-300 text-gray-700 py-2.5 px-4 rounded-xl outline-none flex-1 shadow-sm focus:ring-2 focus:ring-blue-500 font-medium">
+                    <select id="filtro-tipo-cliente" onchange="filtrarAdminClientes()" class="bg-white border border-gray-300 text-gray-700 py-2.5 px-4 rounded-xl font-bold outline-none shadow-sm">
+                        <option value="">Todas as Contas</option>
+                        <option value="PF">Pessoa Física</option>
+                        <option value="PJ">Pessoa Jurídica (Empresas)</option>
+                    </select>
+                </div>
+                <button onclick="exportarClientesCSV()" class="w-full md:w-auto bg-green-600 text-white px-5 py-2.5 rounded-xl font-bold hover:bg-green-700 transition text-sm shadow-md flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg> Exportar Excel
+                </button>
+            </div>
+            
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-x-auto">
+                <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead>
+                        <tr class="bg-gray-50 border-b border-gray-100">
+                            <th class="p-4 font-bold text-gray-500 uppercase text-xs">Nome / Razão Social</th>
+                            <th class="p-4 font-bold text-gray-500 uppercase text-xs text-center">Tipo</th>
+                            <th class="p-4 font-bold text-gray-500 uppercase text-xs">CPF / CNPJ</th>
+                            <th class="p-4 font-bold text-gray-500 uppercase text-xs">Contactos</th>
+                            <th class="p-4 font-bold text-gray-500 uppercase text-xs text-right">Data de Registo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-clientes" class="divide-y divide-gray-100"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ABA: DICIONÁRIO DE PESOS (NOVO FORMATO EXCEL) -->
+        <section id="sec-pesos" class="hidden max-w-5xl mx-auto">
+            <div class="bg-blue-50 border border-blue-200 p-4 rounded-xl mb-6 shadow-sm">
+                <h3 class="font-black text-blue-900 text-lg mb-1">🤖 Dicionário Inteligente (Tabela de Pesos)</h3>
+                <p class="text-sm text-blue-800 font-medium">Esta grelha serve para auto-preencher os dados quando cadastrar um produto novo. Utilize a barra de pesquisa para filtrar em tempo real.</p>
+            </div>
+            
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                <form id="form-pesos" class="flex flex-col md:flex-row gap-2 mb-6 border-b border-gray-100 pb-6">
+                    <input type="hidden" id="peso-id">
+                    <input type="text" id="peso-nome" placeholder="Nome do Produto (Ex: Abacate)" required class="flex-1 bg-gray-50 border border-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-green-500 outline-none font-medium">
+                    <input type="number" id="peso-valor" step="0.001" placeholder="Peso Médio (Kg)" required class="w-full md:w-48 bg-gray-50 border border-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-green-500 outline-none font-medium">
+                    <button type="submit" id="btn-salvar-peso" class="bg-green-600 text-white px-6 py-3 font-bold rounded-xl hover:bg-green-700 shadow-sm transition">Gravar na Lista</button>
+                    <button type="button" onclick="limparFormPeso()" class="bg-gray-100 text-gray-600 px-4 py-3 font-bold rounded-xl hover:bg-gray-200 transition">Cancelar</button>
+                </form>
+                
+                <div class="relative mb-4">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </div>
+                    <input type="text" id="busca-pesos" placeholder="Pesquisar produto na planilha..." oninput="renderizarPesos()" class="w-full pl-10 bg-white border border-gray-300 text-gray-800 py-3 px-4 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 font-medium shadow-sm transition">
+                </div>
+                
+                <div class="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+                    <div class="max-h-[60vh] overflow-y-auto">
+                        <table class="w-full text-left text-sm whitespace-nowrap">
+                            <thead class="bg-gray-100 sticky top-0 z-10 shadow-sm">
+                                <tr>
+                                    <th class="p-3 font-bold text-gray-600 border-b border-gray-200">Nome do Produto</th>
+                                    <th class="p-3 font-bold text-gray-600 border-b border-gray-200 w-32 text-center">Peso Médio (Kg)</th>
+                                    <th class="p-3 font-bold text-gray-600 border-b border-gray-200 text-right w-48">Ações de Edição</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lista-pesos" class="divide-y divide-gray-100 bg-white"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABA: CATEGORIAS -->
+        <section id="sec-categorias" class="hidden max-w-3xl mx-auto">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                <form id="form-categoria" class="flex flex-col md:flex-row gap-2 mb-6">
+                    <input type="text" id="cat-nome" placeholder="Nova Categoria..." required class="flex-1 bg-gray-50 border border-gray-200 p-3 rounded-xl focus:ring-2 focus:ring-green-500 outline-none font-medium">
+                    <button type="submit" class="bg-green-600 text-white px-6 py-3 font-bold rounded-xl hover:bg-green-700">Criar Categoria</button>
+                </form>
+                <ul id="lista-categorias" class="divide-y divide-gray-100 border-t border-gray-100"></ul>
+            </div>
+        </section>
+
+        <!-- ABA: CONFIG -->
+        <section id="sec-configuracoes" class="hidden max-w-4xl mx-auto">
+            <form id="form-config" class="space-y-6">
+                
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
+                    <h3 class="text-lg font-black border-b pb-2">Identidade e Contato</h3>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block font-bold text-sm mb-1">Nome da Loja</label>
+                            <input type="text" id="conf-nome" required class="w-full bg-gray-50 border p-3 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-sm mb-1">WhatsApp Recebedor (Com DDD)</label>
+                            <input type="text" id="conf-zap" required class="w-full bg-gray-50 border p-3 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-sm mb-1">Logo / Favicon</label>
+                        <input type="file" id="conf-img-file" accept="image/*" class="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-gray-100 font-bold hover:file:bg-gray-200 cursor-pointer">
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
+                    <h3 class="text-lg font-black border-b pb-2">Mensagem do WhatsApp (Faturamento)</h3>
+                    <div>
+                        <label class="block font-bold text-sm text-gray-700 mb-1">Mensagem Padrão ao Cobrar Cliente</label>
+                        <textarea id="conf-msg-zap" rows="6" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 font-medium text-sm text-gray-700"></textarea>
+                        <p class="text-[11px] text-gray-500 mt-2 font-bold">Variáveis dinâmicas: <span class="text-blue-600 bg-blue-50 px-1 rounded">{nome}</span>, <span class="text-blue-600 bg-blue-50 px-1 rounded">{id}</span>, <span class="text-blue-600 bg-blue-50 px-1 rounded">{itens}</span>, <span class="text-blue-600 bg-blue-50 px-1 rounded">{taxa}</span>, <span class="text-blue-600 bg-blue-50 px-1 rounded">{total}</span></p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-4">
+                    <h3 class="text-lg font-black border-b pb-2">Regras de Negócio (Taxas e Mínimos)</h3>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="space-y-3 bg-green-50 p-4 rounded-xl border border-green-100">
+                            <label class="flex items-center gap-2 font-black text-gray-900 text-lg">
+                                <input type="checkbox" id="conf-entrega" class="w-5 h-5 accent-green-600"> Serviço de Entrega
+                            </label>
+                            <div>
+                                <label class="block font-bold text-sm text-gray-700 mb-1">Pedido Mínimo (R$)</label>
+                                <input type="number" step="0.01" id="conf-min-ent" class="w-full bg-white border p-2 rounded-lg outline-none focus:ring-2 focus:ring-green-500">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-sm text-gray-700 mb-1">Taxa Fixa de Entrega (R$)</label>
+                                <input type="number" step="0.01" id="conf-taxa-ent" class="w-full bg-white border p-2 rounded-lg outline-none focus:ring-2 focus:ring-green-500">
+                            </div>
+                        </div>
+                        <div class="space-y-3 bg-blue-50 p-4 rounded-xl border border-blue-100">
+                            <label class="flex items-center gap-2 font-black text-gray-900 text-lg">
+                                <input type="checkbox" id="conf-retirada" class="w-5 h-5 accent-blue-600"> Serviço de Retirada
+                            </label>
+                            <div>
+                                <label class="block font-bold text-sm text-gray-700 mb-1">Pedido Mínimo (R$)</label>
+                                <input type="number" step="0.01" id="conf-min-ret" class="w-full bg-white border p-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-sm text-gray-700 mb-1">Taxa de Separação (R$)</label>
+                                <input type="number" step="0.01" id="conf-taxa-ret" class="w-full bg-white border p-2 rounded-lg outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 mt-4">
+                        <label class="block font-bold text-sm text-gray-700 mb-1">Modo de Venda Padrão (Vitrine)</label>
+                        <select id="conf-modo-venda" class="w-full bg-white border border-gray-300 p-3 rounded-lg outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="ambos">Permitir escolher Peso (Kg) ou Unidade (Un)</option>
+                            <option value="kg">Forçar venda apenas por Peso (Kg)</option>
+                            <option value="un">Forçar venda apenas por Unidade (Un)</option>
+                        </select>
+                        <p class="text-[11px] text-gray-500 mt-1">Produtos que naturalmente já são cadastrados à Unidade não serão afetados por esta regra.</p>
+                    </div>
+                </div>
+                <button type="submit" id="btn-salvar-config" class="w-full bg-blue-600 text-white font-black py-4 rounded-xl shadow-lg hover:bg-blue-700 transition text-lg">Guardar Definições</button>
+            </form>
+        </section>
+    </main>
+
+    <!-- MODAL: ADD/EDIT PRODUTO -->
+    <div id="modal-produto" class="hidden fixed inset-0 z-50 bg-black bg-opacity-60 flex justify-center items-end md:items-center p-0 md:p-4">
+        <div class="bg-white w-full max-w-md p-6 rounded-t-3xl md:rounded-2xl shadow-2xl animate-slide-up md:animate-none">
+            <div class="flex justify-between items-center mb-5 border-b pb-3">
+                <h3 id="modal-prod-titulo" class="text-xl font-black text-gray-900">Novo Produto</h3>
+                <button onclick="document.getElementById('modal-produto').classList.add('hidden')" class="text-gray-400 hover:text-red-500 text-3xl leading-none">&times;</button>
+            </div>
+            <form id="form-produto" class="space-y-4">
+                <input type="hidden" id="prod-id">
+                <input type="hidden" id="prod-img-antiga">
+                
+                <input type="text" id="prod-nome" placeholder="Nome do Produto (Ex: Tomate Italiano)" required class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none font-medium focus:ring-2 focus:ring-gray-900">
+                <p id="hint-peso" class="text-[10px] text-green-600 font-bold hidden px-1 mt-0">✨ Peso médio auto-preenchido pelo dicionário!</p>
+                
+                <div class="grid grid-cols-2 gap-3 mt-2">
+                    <input type="number" id="prod-preco" step="0.01" placeholder="Preço Base (R$)" required class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none font-medium focus:ring-2 focus:ring-gray-900">
+                    <select id="prod-tipo" onchange="verificarCampoPeso()" required class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none font-medium text-gray-700 focus:ring-2 focus:ring-gray-900">
+                        <option value="peso">Peso (Kg)</option>
+                        <option value="unidade">Unidade (Un)</option>
+                    </select>
+                </div>
+
+                <div id="box-peso-medio" class="bg-blue-50 border border-blue-100 p-3 rounded-xl transition-all">
+                    <label class="block text-xs font-bold text-blue-800 mb-1">Peso Médio de 1 Unidade (Em Kg)</label>
+                    <input type="number" id="prod-peso-medio" step="0.001" value="0.1" class="w-full bg-white border border-blue-200 p-2 rounded-lg outline-none font-medium text-blue-900" placeholder="Ex: 0.15 para 150g">
+                </div>
+
+                <select id="prod-categoria" required class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none font-medium text-gray-700 focus:ring-2 focus:ring-gray-900"></select>
+                
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">Foto (Opcional)</label>
+                    <input type="file" id="prod-img-file" accept="image/*" class="w-full text-sm file:mr-4 file:py-1.5 file:px-3 file:rounded file:border-0 file:font-bold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 cursor-pointer">
+                </div>
+                
+                <label class="flex items-center gap-2 text-sm font-black bg-gray-50 p-3 rounded-xl border border-gray-200 cursor-pointer">
+                    <input type="checkbox" id="prod-estoque" checked class="w-5 h-5 accent-green-600"> Disponível (Em Stock)
+                </label>
+                
+                <button type="submit" id="btn-salvar-prod" class="w-full bg-gray-900 text-white font-black py-4 rounded-xl hover:bg-black mt-2 transition shadow-md">Gravar Produto</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DETALHES PEDIDO ADMIN -->
+    <div id="modal-detalhes" class="hidden fixed inset-0 z-50 bg-black bg-opacity-70 flex justify-center items-end md:items-center p-0 md:p-4">
+        <div class="bg-white w-full max-w-xl p-5 rounded-t-3xl md:rounded-2xl shadow-2xl flex flex-col h-[90vh]">
+            <div class="flex justify-between items-center border-b pb-3 mb-3">
+                <h3 class="text-lg font-black text-gray-900 flex items-center gap-2">Pedido <span id="md-ped-id" class="text-green-600"></span></h3>
+                <button onclick="document.getElementById('modal-detalhes').classList.add('hidden')" class="text-gray-400 bg-gray-100 w-8 h-8 rounded-full hover:bg-gray-200 flex items-center justify-center font-bold text-xl">&times;</button>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto pr-1 no-scrollbar space-y-4 pb-2">
+                <div class="bg-blue-50 border border-blue-100 p-4 rounded-xl flex justify-between items-center">
+                    <div>
+                        <p class="font-black text-gray-800" id="md-ped-nome"></p>
+                        <p class="text-xs text-gray-500 font-bold mt-0.5" id="md-ped-cpf"></p>
+                    </div>
+                    <a href="#" id="md-ped-zap" target="_blank" class="bg-green-500 text-white p-2.5 rounded-full shadow-md hover:bg-green-600 transition" title="Falar no WhatsApp">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51h-.57c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                    </a>
+                </div>
+                
+                <div class="bg-gray-50 border border-gray-200 p-4 rounded-xl" id="box-end-admin">
+                    <p class="font-bold text-gray-800 text-sm mb-2">📍 Endereço de Entrega / Retirada</p>
+                    <p id="md-ped-endereco" class="text-sm text-gray-600 font-medium mb-3 leading-relaxed"></p>
+                    <a href="#" id="md-ped-mapa" target="_blank" class="w-full block text-center bg-white border border-gray-300 text-gray-800 font-bold py-2 rounded-lg text-sm shadow-sm hover:bg-gray-100 transition">Abrir no Maps</a>
+                </div>
+                
+                <div>
+                    <div class="flex justify-between items-end mt-4 px-1 border-b pb-2 mb-2">
+                        <p class="font-bold text-gray-800 text-sm">Pesagem e Itens</p>
+                        <p class="text-xs text-gray-500">Ajuste o peso exato e grave</p>
+                    </div>
+                    <div id="conteudo-detalhes" class="space-y-2"></div>
+                </div>
+            </div>
+            
+            <div class="mt-2 pt-3 border-t">
+                <div class="flex justify-between items-end mb-4 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <div>
+                        <span class="text-xs text-gray-500 font-bold uppercase block">Obs / Pgto / Taxa</span>
+                        <span id="det-pag" class="text-xs font-bold text-gray-800"></span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-gray-500 font-bold uppercase block">Total da Fatura</span>
+                        <span id="det-total" class="font-black text-xl text-green-600"></span>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-2 mb-2">
+                    <button onclick="salvarEdicaoPesos()" id="btn-recalcular" class="bg-blue-600 text-white font-bold py-2.5 rounded-lg shadow-sm hover:bg-blue-700 transition">Atualizar Pesos</button>
+                    <button onclick="enviarCobrancaExata()" id="btn-cobrar" class="bg-green-600 text-white font-bold py-2.5 rounded-lg shadow-sm hover:bg-green-700 transition flex justify-center items-center gap-1">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51h-.57c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg> 
+                        Cobrar
+                    </button>
+                </div>
+                <button onclick="imprimirPedido()" class="w-full bg-gray-900 text-white font-black py-2.5 rounded-lg hover:bg-black transition flex justify-center items-center gap-2">Impressora Térmica</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="painel.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(reg => console.log('PWA Admin registado.'))
+                    .catch(err => console.error('Erro SW:', err));
+            });
+        }
+    </script>
+</body>
+</html>
