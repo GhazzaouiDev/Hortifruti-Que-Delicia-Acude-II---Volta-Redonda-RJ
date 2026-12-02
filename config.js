@@ -3,7 +3,7 @@
 window.CONFIG = {
     // Credenciais do Supabase (Banco de Dados e Autenticação)
     SUPABASE_URL: 'https://csurhwfareqpdexzdcvc.supabase.co',
-    SUPABASE_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNzdXJod2ZhcmVxcGRleHpkY3ZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2MTc1OTYsImV4cCI6MjEwODE5MzU5Nn0.0O9p7Jryj1HWH_u3zc92NgChocIJXlNnHA0nWuSMX5A',
+    SUPABASE_KEY: '********',
     
     // Credenciais Seguras do Cloudinary para Frontend (Armazenamento de Imagens)
     CLOUDINARY_URL: 'https://api.cloudinary.com/v1_1/db93ynvka/image/upload',
